@@ -125,6 +125,8 @@ td select{padding:4px 7px;border:1px solid var(--bordure);border-radius:6px;font
 .toast.ko{background:#B91C1C}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .tw:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.fiche:focus-visible{outline:3px solid #155330;outline-offset:2px}
+/* Petit écran ou zoom élevé : l'en-tête défile avec la page au lieu de masquer le contenu */
+@media(max-width:900px),(max-height:520px){nav{position:static}}
 @media(max-width:600px){nav{padding:0 13px}.vue{padding:16px 13px}.form-recherche{flex-direction:column}.grille{grid-template-columns:1fr}}
 </style>
 </head>
