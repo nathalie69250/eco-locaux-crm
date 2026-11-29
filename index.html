@@ -613,9 +613,18 @@ function filtrer(){
   afficherTableau(tous.filter(p=>(!fs||p.statut===fs)&&(!fa||p.activite===fa)&&(!fz||p.zone===fz)&&(!fc||(fc==='__libre'?!p.commercial:p.commercial===fc))&&(!fe||(fe==='email'?!!p.email:!p.email))));
 }
 
+// Affichage par lots : 30 prospects à la fois (page plus légère et plus lisible, surtout sur petit écran)
+let tailleListe=30,listeCourante=[],signatureFiltres='';
+function plusDeProspects(){tailleListe+=30;afficherTableau(listeCourante);}
 function afficherTableau(p){
   const tbody=document.getElementById('tbody');
   if(p.length===0){tbody.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--gris);padding:26px">Aucun prospect avec ces filtres.</td></tr>';return;}
+  // Si les filtres ont changé, on repart du début de la liste
+  const sig=['f-s','f-a','f-z','f-c','f-e'].map(i=>document.getElementById(i).value).join('|');
+  if(sig!==signatureFiltres){signatureFiltres=sig;tailleListe=30;}
+  listeCourante=p;
+  const total=p.length;
+  p=p.slice(0,tailleListe);
   tbody.innerHTML=p.map(pr=>{
     const ok=peutModifier(pr);
     const contactable=(!pr.statut||pr.statut==='Nouveau Lead'||pr.statut==='A contacter')&&pr.email;
@@ -643,7 +652,7 @@ function afficherTableau(p){
       <td data-label="Statut">${colStatut}</td>
       <td data-label="RDV">${fmtRdv(pr.date_rdv)}</td>
       <td data-label="Actions">${actions}</td></tr>`;
-  }).join('');
+  }).join('')+(total>p.length?`<tr><td colspan="9" style="text-align:center;padding:16px"><p style="margin:0 0 8px;color:var(--gris)">${p.length} prospects affichés sur ${total}</p><button type="button" class="btn" onclick="plusDeProspects()">Afficher 30 de plus</button></td></tr>`:'');
 }
 
 function majCompteurs(){
