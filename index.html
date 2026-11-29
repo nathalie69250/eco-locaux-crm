@@ -124,7 +124,7 @@ td select{padding:4px 7px;border:1px solid var(--bordure);border-radius:6px;font
 .toast.ok{background:var(--vert)}
 .toast.ko{background:#B91C1C}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.fiche:focus-visible{outline:3px solid #155330;outline-offset:2px}
+.tw:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.fiche:focus-visible{outline:3px solid #155330;outline-offset:2px}
 @media(max-width:600px){nav{padding:0 13px}.vue{padding:16px 13px}.form-recherche{flex-direction:column}.grille{grid-template-columns:1fr}}
 </style>
 </head>
@@ -217,7 +217,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
       <select id="f-c" onchange="filtrer()" aria-label="Filtrer par commercial"><option value="">Tous les commerciaux</option></select>
       <select id="f-e" onchange="filtrer()" aria-label="Filtrer par moyen de contact"><option value="">Email et téléphone</option><option value="email">✉️ Joignables par email</option><option value="tel">📞 À appeler</option></select>
     </div>
-    <div class="tw">
+    <div class="tw" role="region" aria-label="Tableau des prospects (défile horizontalement)" tabindex="0">
       <table>
         <caption class="sr">Prospects, avec leur commercial, leur statut et leur rendez-vous</caption>
         <thead>
