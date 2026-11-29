@@ -127,6 +127,15 @@ td select{padding:4px 7px;border:1px solid var(--bordure);border-radius:6px;font
 .tw:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.fiche:focus-visible{outline:3px solid #155330;outline-offset:2px}
 /* Petit écran ou zoom élevé : l'en-tête défile avec la page au lieu de masquer le contenu */
 @media(max-width:900px),(max-height:520px){nav{position:static}}
+/* Écran étroit, Suivi commercial : bouton Rafraîchir et filtre d'équipe sur la même ligne */
+@media(max-width:900px){
+  #vue-pipeline.active{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+  #vue-pipeline .prospects-haut{display:contents}
+  #vue-pipeline .aide{flex:1 1 100%;margin:0;font-size:0.85rem}
+  #vue-pipeline .prospects-haut .btn{order:1}
+  #vue-pipeline .filtres{order:2;margin:0}
+  #vue-pipeline .kanban{order:3;flex:1 1 100%;min-width:0}
+}
 /* Écran étroit : ligne 1 = logo + utilisateur, ligne 2 = les trois onglets côte à côte */
 @media(max-width:900px){
   nav{gap:6px 10px;padding:0 13px}
