@@ -127,6 +127,15 @@ td select{padding:4px 7px;border:1px solid var(--bordure);border-radius:6px;font
 .tw:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.fiche:focus-visible{outline:3px solid #155330;outline-offset:2px}
 /* Petit écran ou zoom élevé : l'en-tête défile avec la page au lieu de masquer le contenu */
 @media(max-width:900px),(max-height:520px){nav{position:static}}
+/* Écran étroit : ligne 1 = logo + utilisateur, ligne 2 = les trois onglets côte à côte */
+@media(max-width:900px){
+  nav{gap:6px 10px;padding:0 13px}
+  .nav-logo{flex:1;padding:8px 0}
+  .nav-onglets{order:3;flex:1 1 100%;gap:0;flex-wrap:nowrap;overflow-x:auto}
+  .nav-onglet{padding:9px 10px;font-size:0.85rem}
+  .nav-com{order:1}
+  .nav-sortir{order:2}
+}
 /* Écran étroit ou zoom élevé : chaque prospect devient une fiche (pas de défilement latéral) */
 @media(max-width:900px){
   .tw{overflow-x:visible;background:transparent;border:none;box-shadow:none}
