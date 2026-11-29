@@ -457,11 +457,26 @@ function remplirListes(){
 /* =====================================================================
    1. RECHERCHE (workflow W1 sourcing, puis lecture W4)
    ===================================================================== */
+/* Vérifie en 1 seconde que la zone saisie existe (base d'adresses de l'État, gratuite).
+   Évite d'attendre 5 minutes pour une faute de frappe (test T05).
+   Retourne false seulement si la zone est introuvable ; en cas de doute ou de panne
+   du service, on laisse la recherche partir (true). Un département (ex. 69) n'est pas vérifié. */
+async function zoneExiste(l){
+  if(/^\d{2}$/.test(l))return true;
+  try{
+    const r=await fetch('https://api-adresse.data.gouv.fr/search/?limit=1&q='+encodeURIComponent(l));
+    if(!r.ok)return true;
+    const j=await r.json();
+    return !!(j.features&&j.features.length>0);
+  }catch(e){return true;}
+}
+
 async function rechercher(){
   const a=document.getElementById('activite').value;
   const l=document.getElementById('localisation').value.trim();
   const msg=document.getElementById('msg-r');
   if(!a||!l){msg.textContent='Renseignez une activité et une localisation.';msg.className='msg vis ko';return;}
+  if(!(await zoneExiste(l))){msg.textContent='Zone introuvable : vérifiez l\'orthographe de la ville, ou saisissez un code postal.';msg.className='msg vis ko';document.getElementById('zone-cartes').innerHTML='';return;}
   const btn=document.getElementById('btn-r');
   btn.disabled=true;document.getElementById('sp-r').style.display='inline-block';
   document.getElementById('txt-r').textContent='Recherche en cours...';
