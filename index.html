@@ -134,8 +134,8 @@ td select{padding:4px 7px;border:1px solid var(--bordure);border-radius:6px;font
   thead{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
   table,tbody,tr,td{display:block;width:100%}
   tbody tr{background:var(--surface);border:1px solid var(--bordure);border-radius:var(--radius);margin-bottom:12px;padding:6px 0;box-shadow:var(--ombre)}
-  td{display:grid;grid-template-columns:7.5rem 1fr;gap:8px;padding:6px 13px;text-align:left}
-  td[data-label]::before{content:attr(data-label);font-weight:700;font-size:0.74rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--gris)}
+  td{display:block;padding:6px 13px;text-align:left}
+  td[data-label]::before{content:attr(data-label);display:block;margin-bottom:3px;font-weight:700;font-size:0.74rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--gris)}
   td[colspan]{display:block}
 }
 
