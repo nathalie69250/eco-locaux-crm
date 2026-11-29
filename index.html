@@ -127,6 +127,18 @@ td select{padding:4px 7px;border:1px solid var(--bordure);border-radius:6px;font
 .tw:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.fiche:focus-visible{outline:3px solid #155330;outline-offset:2px}
 /* Petit écran ou zoom élevé : l'en-tête défile avec la page au lieu de masquer le contenu */
 @media(max-width:900px),(max-height:520px){nav{position:static}}
+/* Écran étroit ou zoom élevé : chaque prospect devient une fiche (pas de défilement latéral) */
+@media(max-width:900px){
+  .tw{overflow-x:visible;background:transparent;border:none;box-shadow:none}
+  table{min-width:0}
+  thead{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+  table,tbody,tr,td{display:block;width:100%}
+  tbody tr{background:var(--surface);border:1px solid var(--bordure);border-radius:var(--radius);margin-bottom:12px;padding:6px 0;box-shadow:var(--ombre)}
+  td{display:grid;grid-template-columns:7.5rem 1fr;gap:8px;padding:6px 13px;text-align:left}
+  td[data-label]::before{content:attr(data-label);font-weight:700;font-size:0.74rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--gris)}
+  td[colspan]{display:block}
+}
+
 @media(max-width:600px){nav{padding:0 13px}.vue{padding:16px 13px}.form-recherche{flex-direction:column}.grille{grid-template-columns:1fr}}
 </style>
 </head>
@@ -622,15 +634,15 @@ function afficherTableau(p){
         </div>`
       :`<span style="font-size:0.76rem">🔒 Suivi par ${esc(pr.commercial)}</span>`;
     return `<tr class="${ok?'':'verrou'}">
-      <td style="font-weight:600">${esc(pr.nom)||'—'}</td>
-      <td>${esc(pr.activite)||'—'}</td>
-      <td>${pr.note_google?'⭐ '+esc(pr.note_google):'—'}</td>
-      <td><a href="${maps(pr.nom,pr.adresse)}" target="_blank" rel="noopener" style="color:var(--vert);text-decoration:none">📍 ${esc(pr.adresse)||'—'}</a></td>
-      <td>${celluleEmail(pr)}</td>
-      <td>${colCom}</td>
-      <td>${colStatut}</td>
-      <td>${fmtRdv(pr.date_rdv)}</td>
-      <td>${actions}</td></tr>`;
+      <td data-label="Nom" style="font-weight:600">${esc(pr.nom)||'—'}</td>
+      <td data-label="Activité">${esc(pr.activite)||'—'}</td>
+      <td data-label="Note">${pr.note_google?'⭐ '+esc(pr.note_google):'—'}</td>
+      <td data-label="Adresse"><a href="${maps(pr.nom,pr.adresse)}" target="_blank" rel="noopener" style="color:var(--vert);text-decoration:none">📍 ${esc(pr.adresse)||'—'}</a></td>
+      <td data-label="Email">${celluleEmail(pr)}</td>
+      <td data-label="Commercial">${colCom}</td>
+      <td data-label="Statut">${colStatut}</td>
+      <td data-label="RDV">${fmtRdv(pr.date_rdv)}</td>
+      <td data-label="Actions">${actions}</td></tr>`;
   }).join('');
 }
 
