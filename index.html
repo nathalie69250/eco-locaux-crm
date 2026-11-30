@@ -672,7 +672,7 @@ function afficherTableau(p){
       <td data-label="Email">${celluleEmail(pr)}</td>
       <td data-label="Commercial">${colCom}</td>
       <td data-label="Statut">${colStatut}</td>
-      <td data-label="RDV">${fmtRdv(pr.date_rdv)}</td>
+      <td data-label="RDV">${pr.statut==='RDV Planifié'?fmtRdv(pr.date_rdv):'—'}</td>
       <td data-label="Actions">${actions}</td></tr>`;
   }).join('')+(total>p.length?`<tr><td colspan="9" style="text-align:center;padding:16px"><p style="margin:0 0 8px;color:var(--gris)">${p.length} prospects affichés sur ${total}</p><button type="button" class="btn" onclick="plusDeProspects()">Afficher 30 de plus</button></td></tr>`:'');
 }
@@ -825,7 +825,7 @@ function fiche(p,i){
     <h3 class="fiche-nom">${esc(p.nom)}</h3>
     <div class="fiche-info">${esc(p.activite)||''} · ${esc(p.zone)||''}</div>
     <div class="fiche-info">👤 ${esc(p.commercial)||'libre'}</div>
-    ${p.date_rdv?(ok&&p.statut==='RDV Planifié'
+    ${p.date_rdv&&p.statut==='RDV Planifié'?(ok
       ?`<button type="button" class="btn-note" aria-label="Modifier la date du rendez-vous de ${esc(p.nom)} (actuellement ${fmtRdv(p.date_rdv).replace('📅 ','')})" onclick="ouvrirRdv('${p.id}')">${fmtRdv(p.date_rdv)} · Modifier</button>`
       :'<div class="fiche-info">'+fmtRdv(p.date_rdv)+'</div>'):''}
     ${ok?`<div class="fiche-bas">
