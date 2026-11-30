@@ -725,7 +725,12 @@ let rdvEnCours=null;
 function ouvrirRdv(id){
   rdvEnCours=tous.find(x=>x.id===id);
   document.getElementById('rdv-nom').textContent=rdvEnCours?rdvEnCours.nom:'';
-  document.getElementById('rdv-date').value='';
+  // Modification d'un RDV déjà saisi : la fenêtre s'ouvre avec la date actuelle
+  const dejaPlanifie=rdvEnCours&&rdvEnCours.statut==='RDV Planifié'&&rdvEnCours.date_rdv;
+  let valeur='';
+  if(dejaPlanifie){const d=new Date(rdvEnCours.date_rdv),z=n=>String(n).padStart(2,'0');valeur=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes());}
+  document.getElementById('titre-rdv').textContent=dejaPlanifie?'📅 Modifier le rendez-vous':'📅 Planifier le rendez-vous';
+  document.getElementById('rdv-date').value=valeur;
   document.getElementById('rdv-st').className='m-statut';
   document.getElementById('frdv').classList.add('ouverte');
   document.getElementById('rdv-date').focus();
@@ -820,7 +825,9 @@ function fiche(p,i){
     <h3 class="fiche-nom">${esc(p.nom)}</h3>
     <div class="fiche-info">${esc(p.activite)||''} · ${esc(p.zone)||''}</div>
     <div class="fiche-info">👤 ${esc(p.commercial)||'libre'}</div>
-    ${p.date_rdv?'<div class="fiche-info">'+fmtRdv(p.date_rdv)+'</div>':''}
+    ${p.date_rdv?(ok&&p.statut==='RDV Planifié'
+      ?`<button type="button" class="btn-note" aria-label="Modifier la date du rendez-vous de ${esc(p.nom)} (actuellement ${fmtRdv(p.date_rdv).replace('📅 ','')})" onclick="ouvrirRdv('${p.id}')">${fmtRdv(p.date_rdv)} · Modifier</button>`
+      :'<div class="fiche-info">'+fmtRdv(p.date_rdv)+'</div>'):''}
     ${ok?`<div class="fiche-bas">
       <button class="fleche" aria-label="Reculer ${esc(p.nom)} vers ${STATUTS[i-1]||''}" ${i===0?'disabled':''} onclick="majStatut('${p.id}','${STATUTS[i-1]||''}')">◀</button>
       <button class="btn-note" onclick="ouvrirNote('${p.id}')">📝 Notes${p.notes?' •':''}</button>
