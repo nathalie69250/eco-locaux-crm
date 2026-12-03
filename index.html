@@ -251,7 +251,7 @@ td select{padding:4px 7px;border:1px solid var(--bordure);border-radius:6px;font
       <select id="f-a" onchange="filtrer()" aria-label="Filtrer par activité"><option value="">Toutes les activités</option></select>
       <select id="f-z" onchange="filtrer()" aria-label="Filtrer par zone"><option value="">Toutes les zones</option></select>
       <select id="f-c" onchange="filtrer()" aria-label="Filtrer par commercial"><option value="">Tous les commerciaux</option></select>
-      <select id="f-e" onchange="filtrer()" aria-label="Filtrer par moyen de contact"><option value="">Email et téléphone</option><option value="email">✉️ Joignables par email</option><option value="tel">📞 À appeler</option></select>
+      <select id="f-e" onchange="filtrer()" aria-label="Filtrer par moyen de contact"><option value="">Email et téléphone</option><option value="email">✉️ Joignables par email</option><option value="tel">📞 À appeler</option><option value="supprimees">🗑 Fiches supprimées</option></select>
     </div>
     <div class="tw" role="region" aria-label="Tableau des prospects (défile horizontalement)" tabindex="0">
       <table>
@@ -369,6 +369,11 @@ const EQUIPE=['Marc D.','Sophie L.','Antoine R.','Julie M.','Pierre B.'];
 
 // moi = { nom, role } de la personne connectée ; tous = prospects chargés
 let moi=null,prospectEnCours=null,tous=[];
+// Fiches supprimées : W4 les renvoie toutes (preuve de suppression), c'est ici qu'on décide de les cacher.
+// « actifs() » = fiches visibles partout par défaut ; « supprimees() » = uniquement pour le filtre « Fiches supprimées ».
+function estSupprime(p){return p.supprime===true||p.supprime==='true';}
+function actifs(){return tous.filter(p=>!estSupprime(p));}
+function supprimees(){return tous.filter(estSupprime);}
 
 /* ---------- Outils ---------- */
 // Échappe le texte venant de Google Maps avant de l'afficher (évite qu'un nom
@@ -529,7 +534,7 @@ async function rechercher(){
       const liste=Array.isArray(data)?data:(data.array||[]);
       tous=liste;   // garde la liste à jour pour le bouton « Contacter » des cartes
       // On ne garde que les prospects de l'activité ET de la zone demandées
-      f=liste.filter(p=>norm(p.activite)===norm(a)&&(norm(p.zone)===norm(l)||norm(p.adresse).includes(norm(l))));
+      f=liste.filter(p=>!estSupprime(p)&&norm(p.activite)===norm(a)&&(norm(p.zone)===norm(l)||norm(p.adresse).includes(norm(l))));
       if(f.length>0)break;
     }
     if(f.length===0){msg.textContent='Aucun nouveau prospect trouvé après 5 minutes (zone déjà prospectée, ou recherche encore en cours) : consultez l\'onglet Prospects.';msg.className='msg vis info';}
@@ -626,13 +631,15 @@ function rafraichirVues(){filtrer();majCompteurs();afficherKanban();}
 
 function buildFiltres(){
   const remplir=(id,vals,libelle)=>{const s=document.getElementById(id);const v=s.value;s.innerHTML='<option value="">'+libelle+'</option>'+vals.map(x=>'<option>'+esc(x)+'</option>').join('');s.value=v;};
-  remplir('f-a',[...new Set(tous.map(p=>p.activite).filter(Boolean))].sort(),'Toutes les activités');
-  remplir('f-z',[...new Set(tous.map(p=>p.zone).filter(Boolean))].sort(),'Toutes les zones');
+  remplir('f-a',[...new Set(actifs().map(p=>p.activite).filter(Boolean))].sort(),'Toutes les activités');
+  remplir('f-z',[...new Set(actifs().map(p=>p.zone).filter(Boolean))].sort(),'Toutes les zones');
 }
 
 function filtrer(){
   const fs=document.getElementById('f-s').value,fa=document.getElementById('f-a').value,fz=document.getElementById('f-z').value,fc=document.getElementById('f-c').value,fe=document.getElementById('f-e').value;
-  afficherTableau(tous.filter(p=>(!fs||p.statut===fs)&&(!fa||p.activite===fa)&&(!fz||p.zone===fz)&&(!fc||(fc==='__libre'?!p.commercial:p.commercial===fc))&&(!fe||(fe==='email'?!!p.email:!p.email))));
+  // Filtre « Fiches supprimées » : affichage dédié, en lecture seule (les autres filtres sont ignorés)
+  if(fe==='supprimees'){afficherSupprimees();return;}
+  afficherTableau(actifs().filter(p=>(!fs||p.statut===fs)&&(!fa||p.activite===fa)&&(!fz||p.zone===fz)&&(!fc||(fc==='__libre'?!p.commercial:p.commercial===fc))&&(!fe||(fe==='email'?!!p.email:!p.email))));
 }
 
 // Affichage par lots : 30 prospects à la fois (page plus légère et plus lisible, surtout sur petit écran)
@@ -677,15 +684,26 @@ function afficherTableau(p){
   }).join('')+(total>p.length?`<tr><td colspan="9" style="text-align:center;padding:16px"><p style="margin:0 0 8px;color:var(--gris)">${p.length} prospects affichés sur ${total}</p><button type="button" class="btn" onclick="plusDeProspects()">Afficher 30 de plus</button></td></tr>`:'');
 }
 
+// Affichage du filtre « Fiches supprimées » : nom du commerce + qui/quand. Aucune donnée de contact, aucun bouton.
+function afficherSupprimees(){
+  const tbody=document.getElementById('tbody');
+  const l=supprimees();
+  if(l.length===0){tbody.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--gris);padding:26px">Aucune fiche supprimée.</td></tr>';return;}
+  const fmt=v=>{if(!v)return 'date inconnue';const d=new Date(v);if(isNaN(d.getTime()))return 'date inconnue';return d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'})+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});};
+  tbody.innerHTML=l.map(pr=>`<tr class="verrou">
+      <td data-label="Nom" style="font-weight:600">${esc(pr.nom)||'—'}</td>
+      <td data-label="Suppression" colspan="8">🗑 Supprimée par ${esc(pr.supprime_par||'personne inconnue')} le ${esc(fmt(pr.date_suppression))}</td></tr>`).join('');
+}
+
 function majCompteurs(){
-  const t=tous.length;
+  const t=actifs().length;
   let html=`<span class="compteur" style="background:#E5E7EB;color:#4B5550">${t} prospect${t>1?'s':''}</span>`;
   // Joignabilité : par email ou à appeler
-  const avecEmail=tous.filter(p=>p.email).length;
+  const avecEmail=actifs().filter(p=>p.email).length;
   html+=`<span class="compteur" style="background:#EAF5EF;color:var(--vert)">✉️ ${avecEmail} joignable${avecEmail>1?'s':''} par email</span>`;
   html+=`<span class="compteur" style="background:#FBF3EC;color:#8A4A20">📞 ${t-avecEmail} à appeler</span>`;
   ['Email envoyé','RDV Planifié','Diagnostic fait','Devis envoyé','Devis signé','Client','Sans suite'].forEach(s=>{
-    html+=`<span class="compteur" style="${COULEURS[s]}">${tous.filter(p=>p.statut===s).length} ${lib(s)}</span>`;
+    html+=`<span class="compteur" style="${COULEURS[s]}">${actifs().filter(p=>p.statut===s).length} ${lib(s)}</span>`;
   });
   document.getElementById('compteurs').innerHTML=html;
 }
@@ -796,7 +814,9 @@ async function validerSuppr(){
     const rep=await appeler(W.statut,{id:p.id,action:'supprimer'});
     const d=await rep.json().catch(()=>({}));
     if(!rep.ok||!d.supprime){toast(d.erreur||'Suppression refusée.','ko');btn.disabled=false;return;}
-    tous=tous.filter(x=>x.id!==p.id);
+    // La fiche reste en base (anonymisée) : on la marque supprimée au lieu de la retirer de la liste,
+    // pour qu'elle reste retrouvable dans le filtre « Fiches supprimées » sans recharger.
+    Object.assign(p,{supprime:true,supprime_par:moi.nom,date_suppression:new Date().toISOString(),email:null,telephone:null,site_web:null,email_brouillon:null,objet_email:null,notes:null});
     fermerSuppr();rafraichirVues();toast('Fiche supprimée : '+(p.nom||''),'ok');
   }catch(e){if(e.message!=='401')toast('Impossible de joindre le serveur.','ko');btn.disabled=false;}
 }
@@ -808,7 +828,7 @@ async function validerSuppr(){
 function afficherKanban(){
   const k=document.getElementById('kanban');if(!k||!moi)return;
   const f=document.getElementById('k-c').value;
-  const liste=tous.filter(p=>!f||(f==='__moi'?p.commercial===moi.nom:!p.commercial));
+  const liste=actifs().filter(p=>!f||(f==='__moi'?p.commercial===moi.nom:!p.commercial));
   k.innerHTML=STATUTS.map((s,i)=>{
     const fiches=liste.filter(p=>(p.statut||'Nouveau Lead')===s);
     return `<section class="colonne" data-statut="${s}" aria-label="${lib(s)}, ${fiches.length} fiche(s)"
