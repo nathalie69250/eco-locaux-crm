@@ -706,7 +706,7 @@ function afficherTableau(p){
       ?`<div class="actions">
           ${pr.email?`<button class="btn petit ${contactable?'':'gris'}" onclick="ouvrir('${pr.id}')">${contactable?'✉️ Contacter':'📧 Recontacter'}</button>`:'<span style="font-size:0.75rem;color:var(--gris)">📞 À appeler</span>'}
           <button class="btn petit sec" onclick="ouvrirNote('${pr.id}')">📝 Notes${pr.notes?' •':''}</button>
-          <button class="btn petit sec" aria-label="Supprimer la fiche de ${esc(pr.nom)}" onclick="ouvrirSuppr('${pr.id}')">🗑 Supprimer</button>
+          ${moi.role==='directeur'?`<button class="btn petit sec" aria-label="Supprimer la fiche de ${esc(pr.nom)}" onclick="ouvrirSuppr('${pr.id}')">🗑 Supprimer</button>`:''}
         </div>`
       :`<span style="font-size:0.76rem">🔒 Suivi par ${esc(pr.commercial)}</span>`;
     return `<tr class="${ok?'':'verrou'}">
