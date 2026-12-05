@@ -274,6 +274,8 @@ td select{padding:4px 7px;border:1px solid var(--bordure);border-radius:6px;font
     <div class="filtres">
       <label class="sr" for="k-c">Afficher les fiches de</label>
       <select id="k-c" onchange="afficherKanban()"><option value="">Toute l'équipe</option></select>
+      <select id="k-a" onchange="afficherKanban()" aria-label="Filtrer par activité"><option value="">Toutes les activités</option></select>
+      <select id="k-z" onchange="afficherKanban()" aria-label="Filtrer par zone"><option value="">Toutes les zones</option></select>
     </div>
     <div class="kanban" id="kanban"></div>
   </main>
@@ -492,7 +494,7 @@ function remplirListes(){
   document.getElementById('f-s').innerHTML='<option value="">Tous les statuts</option>'+STATUTS.map(s=>'<option value="'+s+'">'+lib(s)+'</option>').join('');
   const equipe=EQUIPE.map(c=>'<option>'+c+'</option>').join('');
   document.getElementById('f-c').innerHTML='<option value="">Tous les commerciaux</option><option value="__libre">Non attribués</option>'+equipe;
-  document.getElementById('k-c').innerHTML='<option value="">Toute l\'équipe</option><option value="__moi">Mes fiches</option><option value="__libre">Non attribuées</option>';
+  document.getElementById('k-c').innerHTML='<option value="">Toute l\'équipe</option><option value="__moi">Mes fiches</option><option value="__libre">Non attribuées</option>'+equipe;
 }
 
 /* =====================================================================
@@ -633,6 +635,9 @@ function buildFiltres(){
   const remplir=(id,vals,libelle)=>{const s=document.getElementById(id);const v=s.value;s.innerHTML='<option value="">'+libelle+'</option>'+vals.map(x=>'<option>'+esc(x)+'</option>').join('');s.value=v;};
   remplir('f-a',[...new Set(actifs().map(p=>p.activite).filter(Boolean))].sort(),'Toutes les activités');
   remplir('f-z',[...new Set(actifs().map(p=>p.zone).filter(Boolean))].sort(),'Toutes les zones');
+  // Mêmes listes pour le Suivi commercial (activité et ville)
+  remplir('k-a',[...new Set(actifs().map(p=>p.activite).filter(Boolean))].sort(),'Toutes les activités');
+  remplir('k-z',[...new Set(actifs().map(p=>p.zone).filter(Boolean))].sort(),'Toutes les zones');
 }
 
 function filtrer(){
@@ -827,8 +832,9 @@ async function validerSuppr(){
    ===================================================================== */
 function afficherKanban(){
   const k=document.getElementById('kanban');if(!k||!moi)return;
-  const f=document.getElementById('k-c').value;
-  const liste=actifs().filter(p=>!f||(f==='__moi'?p.commercial===moi.nom:!p.commercial));
+  const f=document.getElementById('k-c').value,fa=document.getElementById('k-a').value,fz=document.getElementById('k-z').value;
+  // Équipe : tout le monde, mes fiches, non attribuées, ou un commercial précis ; puis activité et zone
+  const liste=actifs().filter(p=>(!f||(f==='__moi'?p.commercial===moi.nom:f==='__libre'?!p.commercial:p.commercial===f))&&(!fa||p.activite===fa)&&(!fz||p.zone===fz));
   k.innerHTML=STATUTS.map((s,i)=>{
     const fiches=liste.filter(p=>(p.statut||'Nouveau Lead')===s);
     return `<section class="colonne" data-statut="${s}" aria-label="${lib(s)}, ${fiches.length} fiche(s)"
