@@ -482,12 +482,23 @@ async function deconnexion(){await sb.auth.signOut();tous=[];afficherConnexion('
 /* =====================================================================
    NAVIGATION
    ===================================================================== */
+// Prospects affichés en cartes dans l'onglet Recherche (pour les rafraîchir quand on y revient)
+let cartesIds=new Set();
+async function rafraichirCartes(){
+  if(!cartesIds.size)return;
+  try{
+    const rep=await appeler(W.prospects);
+    const data=await rep.json();
+    tous=Array.isArray(data)?data:(data.array||[]);
+    afficherCartes(tous.filter(p=>cartesIds.has(p.id)&&!estSupprime(p)));
+  }catch(e){}
+}
 function vue(nom,btn){
   document.querySelectorAll('.vue').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav-onglet').forEach(b=>{b.classList.remove('actif');b.setAttribute('aria-selected','false');});
   document.getElementById('vue-'+nom).classList.add('active');
   btn.classList.add('actif');btn.setAttribute('aria-selected','true');
-  if(nom!=='recherche')charger();
+  if(nom!=='recherche')charger();else rafraichirCartes();
 }
 
 function remplirListes(){
@@ -523,7 +534,7 @@ async function rechercher(){
   const btn=document.getElementById('btn-r');
   btn.disabled=true;document.getElementById('sp-r').style.display='inline-block';
   document.getElementById('txt-r').textContent='Recherche en cours...';
-  msg.className='msg';document.getElementById('zone-cartes').innerHTML='';
+  msg.className='msg';document.getElementById('zone-cartes').innerHTML='';cartesIds=new Set();
   try{
     const lancement=await appeler(W.sourcing,{activite:a,localisation:l});
     if(!lancement.ok)throw new Error('Recherche refusée ('+lancement.status+')');
@@ -540,7 +551,7 @@ async function rechercher(){
       if(f.length>0)break;
     }
     if(f.length===0){msg.textContent='Aucun nouveau prospect trouvé après 5 minutes (zone déjà prospectée, ou recherche encore en cours) : consultez l\'onglet Prospects.';msg.className='msg vis info';}
-    else{msg.textContent=f.length+(f.length>1?' prospects trouvés.':' prospect trouvé.');msg.className='msg vis ok';afficherCartes(f);}
+    else{msg.textContent=f.length+(f.length>1?' prospects trouvés.':' prospect trouvé.');msg.className='msg vis ok';cartesIds=new Set(f.map(p=>p.id));afficherCartes(f);}
   }catch(e){if(e.message!=='401'){msg.textContent='Erreur lors de la recherche. Vérifiez votre connexion.';msg.className='msg vis ko';}}
   finally{btn.disabled=false;document.getElementById('sp-r').style.display='none';document.getElementById('txt-r').textContent='Rechercher';}
 }
