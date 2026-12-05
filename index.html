@@ -446,7 +446,7 @@ async function demarrer(user){
   remplirListes();
   // Seul le directeur lance la recherche d'emails sur toute la base (coût Apify)
   document.getElementById('btn-emails').style.display=moi.role==='directeur'?'inline-flex':'none';
-  charger();
+  charger().then(()=>{try{const ids=JSON.parse(sessionStorage.getItem('cartes')||'[]');if(ids.length){cartesIds=new Set(ids);afficherCartes(tous.filter(p=>cartesIds.has(p.id)&&!estSupprime(p)));}}catch(e){}});
 }
 
 // W6 : cherche les emails manquants (20 prospects par lancement)
@@ -534,7 +534,7 @@ async function rechercher(){
   const btn=document.getElementById('btn-r');
   btn.disabled=true;document.getElementById('sp-r').style.display='inline-block';
   document.getElementById('txt-r').textContent='Recherche en cours...';
-  msg.className='msg';document.getElementById('zone-cartes').innerHTML='';cartesIds=new Set();
+  msg.className='msg';document.getElementById('zone-cartes').innerHTML='';cartesIds=new Set();try{sessionStorage.removeItem('cartes');}catch(e){}
   try{
     const lancement=await appeler(W.sourcing,{activite:a,localisation:l});
     if(!lancement.ok)throw new Error('Recherche refusée ('+lancement.status+')');
@@ -559,7 +559,7 @@ async function rechercher(){
     }
     if(f.length===0){etape('Aucun nouveau prospect trouvé après 4 minutes (zone déjà prospectée, ou recherche encore en cours) : consultez l\'onglet Prospects.');}
     else{
-      cartesIds=new Set(f.map(p=>p.id));afficherCartes(f);
+      cartesIds=new Set(f.map(p=>p.id));try{sessionStorage.setItem('cartes',JSON.stringify([...cartesIds]));}catch(e){}afficherCartes(f);
       // ÉTAPE 2 : n8n (W6) cherche l'email de chaque fiche (site web, page Facebook, Google), puis vérifie la boîte.
       // Une fiche est « traitée » quand n8n a enregistré un email ou la raison de son absence.
       const traite=p=>!!(p.email_source||p.email_motif);
@@ -568,7 +568,7 @@ async function rechercher(){
         if(fait===f.length)break;
         etape('✅ Étape 1/2 : '+f.length+(f.length>1?' prospects trouvés.':' prospect trouvé.')+' ⏳ Étape 2/2 : recherche des emails (sites web, pages Facebook, Google, vérification des boîtes)… '+fait+'/'+f.length+' fiches traitées.');
         await attendre(10000);
-        try{f=await lireListe();cartesIds=new Set(f.map(p=>p.id));afficherCartes(f);}catch(e){break;}
+        try{f=await lireListe();cartesIds=new Set(f.map(p=>p.id));try{sessionStorage.setItem('cartes',JSON.stringify([...cartesIds]));}catch(e){}afficherCartes(f);}catch(e){break;}
       }
       const fait=f.filter(traite).length,trouves=f.filter(p=>p.email).length,verifies=f.filter(p=>p.email_verifie).length;
       if(fait===f.length)etape('✅ Terminé : '+f.length+(f.length>1?' prospects':' prospect')+', '+trouves+' avec un email ('+verifies+' boîte'+(verifies>1?'s':'')+' vérifiée'+(verifies>1?'s':'')+').','ok');
