@@ -90,8 +90,8 @@ td select{padding:4px 7px;border:1px solid var(--bordure);border-radius:6px;font
 .select-statut{font-weight:600;border:1px solid transparent;border-radius:999px;padding:4px 8px}
 /* ---------- Vue pipeline (Kanban) ---------- */
 .aide{font-size:0.83rem;color:var(--gris);margin-bottom:14px}
-.kanban{display:flex;gap:12px;overflow-x:auto;padding-bottom:12px;align-items:flex-start}
-.colonne{background:#EFECE4;border-radius:var(--radius);min-width:220px;width:220px;flex-shrink:0;display:flex;flex-direction:column;max-height:max(420px,calc(100vh - 210px))}
+.kanban{display:flex;gap:12px;overflow-x:auto;padding-bottom:12px;align-items:stretch}
+.colonne{background:#EFECE4;border-radius:var(--radius);min-width:165px;flex:1 0 165px;display:flex;flex-direction:column;min-height:340px;max-height:max(420px,calc(100vh - 210px))}
 .colonne.survol{outline:3px dashed var(--vert);outline-offset:-3px}
 .col-tete{padding:10px 12px;font-size:0.8rem;font-weight:700;display:flex;justify-content:space-between;align-items:center}
 .col-liste{padding:0 8px 10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:60px}
@@ -879,7 +879,7 @@ function afficherKanban(){
   k.innerHTML=STATUTS.map((s,i)=>{
     const fiches=liste.filter(p=>(p.statut||'Nouveau Lead')===s);
     return `<section class="colonne" data-statut="${s}" aria-label="${lib(s)}, ${fiches.length} fiche(s)"
-        ondragover="event.preventDefault();this.classList.add('survol')" ondragleave="this.classList.remove('survol')" ondrop="deposer(event,'${s}');this.classList.remove('survol')">
+        ondragover="event.preventDefault();this.classList.add('survol')" ondragleave="if(!this.contains(event.relatedTarget))this.classList.remove('survol')" ondrop="deposer(event,'${s}');this.classList.remove('survol')">
       <h2 class="col-tete"><span>${badge(s)}</span><span>${fiches.length}</span></h2>
       <div class="col-liste">${fiches.map(p=>fiche(p,i)).join('')||'<p style="font-size:0.75rem;color:var(--gris);padding:6px">—</p>'}</div>
     </section>`;
@@ -902,6 +902,16 @@ function fiche(p,i){
     </div>`:'<div class="fiche-info">🔒 lecture seule</div>'}
   </article>`;
 }
+
+/* Défilement automatique : pendant qu'on glisse une fiche, approcher le bord
+   gauche ou droit du tableau le fait défiler (utile pour atteindre les dernières colonnes). */
+document.addEventListener('dragover',e=>{
+  const k=document.getElementById('kanban');if(!k)return;
+  const r=k.getBoundingClientRect();
+  if(e.clientY<r.top||e.clientY>r.bottom)return;
+  if(e.clientX<r.left+80)k.scrollLeft-=20;
+  else if(e.clientX>r.right-80)k.scrollLeft+=20;
+});
 
 function deposer(e,statut){
   e.preventDefault();
