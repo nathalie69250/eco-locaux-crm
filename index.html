@@ -622,6 +622,7 @@ async function ouvrir(id){
       // Le serveur attribue le prospect libre à la personne qui le contacte
       if(!pr.statut||pr.statut==='Nouveau Lead')pr.statut='A contacter';
       if(!pr.commercial&&moi.role==='commercial')pr.commercial=moi.nom;
+      epingles.add(pr.id);
     }else{
       stModale(d.erreur||'Impossible de générer l\'email. Rédigez-le manuellement.','ko');
     }
@@ -677,8 +678,13 @@ function filtrer(){
   const fs=document.getElementById('f-s').value,fa=document.getElementById('f-a').value,fz=document.getElementById('f-z').value,fc=document.getElementById('f-c').value,fe=document.getElementById('f-e').value;
   // Filtre « Fiches supprimées » : affichage dédié, en lecture seule (les autres filtres sont ignorés)
   if(fe==='supprimees'){afficherSupprimees();return;}
-  afficherTableau(actifs().filter(p=>(!fs||p.statut===fs)&&(!fa||p.activite===fa)&&(!fz||p.zone===fz)&&(!fc||(fc==='__libre'?!p.commercial:p.commercial===fc))&&(!fe||(fe==='email'?!!p.email:!p.email))));
+  // Une fiche que je viens de modifier reste affichée tant que je ne change pas de filtre
+  // (sinon elle « disparaît » de la liste dès que son statut ou son commercial change).
+  const sigF=[fs,fa,fz,fc,fe].join('|');
+  if(sigF!==sigEpingles){sigEpingles=sigF;epingles.clear();}
+  afficherTableau(actifs().filter(p=>epingles.has(p.id)||((!fs||p.statut===fs)&&(!fa||p.activite===fa)&&(!fz||p.zone===fz)&&(!fc||(fc==='__libre'?!p.commercial:p.commercial===fc))&&(!fe||(fe==='email'?!!p.email:!p.email)))));
 }
+let epingles=new Set(),sigEpingles='';
 
 // Affichage par lots : 30 prospects à la fois (page plus légère et plus lisible, surtout sur petit écran)
 let tailleListe=30,listeCourante=[],signatureFiltres='';
@@ -764,7 +770,7 @@ async function majStatut(id,s){
   const iOld=STATUTS.indexOf(p.statut||'Nouveau Lead'),iNew=STATUTS.indexOf(s);
   if(s==='RDV Planifié'&&iNew>iOld){ouvrirRdv(id);return;}
   if(await envoyerMaj({id,statut:s})){
-    p.statut=s;if(!p.commercial&&moi.role==='commercial')p.commercial=moi.nom;
+    p.statut=s;if(!p.commercial&&moi.role==='commercial')p.commercial=moi.nom;epingles.add(p.id);
     toast('Statut : '+s,'ok');
   }
   rafraichirVues();
@@ -806,7 +812,7 @@ async function validerRdv(){
   if(d<new Date()){st.textContent='La date du rendez-vous est déjà passée.';st.className='m-statut vis ko';return;}
   const iso=d.toISOString();
   if(await envoyerMaj({id:cible.id,statut:'RDV Planifié',date_rdv:iso})){
-    cible.statut='RDV Planifié';cible.date_rdv=iso;
+    cible.statut='RDV Planifié';cible.date_rdv=iso;epingles.add(cible.id);
     if(!cible.commercial&&moi.role==='commercial')cible.commercial=moi.nom;
     toast('RDV planifié : '+fmtRdv(iso).replace('📅 ',''),'ok');
     if(rdvEnCours===cible)fermerRdv();else rafraichirVues();
