@@ -538,20 +538,42 @@ async function rechercher(){
   try{
     const lancement=await appeler(W.sourcing,{activite:a,localisation:l});
     if(!lancement.ok)throw new Error('Recherche refusée ('+lancement.status+')');
-    document.getElementById('txt-r').textContent='Recherche en cours (jusqu\'à 5 min)...';
-    let f=[];
-    for(let i=0;i<15;i++){   // 15 x 20 s = 5 min : Google Maps peut mettre plus de 3 min
-      await new Promise(r=>setTimeout(r,20000));
+    document.getElementById('txt-r').textContent='Recherche en cours (jusqu\'à 4 min)...';
+    const etape=(t,cls)=>{msg.textContent=t;msg.className='msg vis '+(cls||'info');};
+    const attendre=ms=>new Promise(r=>setTimeout(r,ms));
+    // Lit la liste à jour et ne garde que les prospects de l'activité ET de la zone demandées
+    const lireListe=async()=>{
       const rep=await appeler(W.prospects);
       const data=await rep.json();
       const liste=Array.isArray(data)?data:(data.array||[]);
       tous=liste;   // garde la liste à jour pour le bouton « Contacter » des cartes
-      // On ne garde que les prospects de l'activité ET de la zone demandées
-      f=liste.filter(p=>!estSupprime(p)&&norm(p.activite)===norm(a)&&(norm(p.zone)===norm(l)||norm(p.adresse).includes(norm(l))));
+      return liste.filter(p=>!estSupprime(p)&&norm(p.activite)===norm(a)&&(norm(p.zone)===norm(l)||norm(p.adresse).includes(norm(l))));
+    };
+    // ÉTAPE 1 : n8n (W1) cherche les commerces sur Google Maps, écarte les doublons et crée les fiches.
+    etape('⏳ Étape 1/2 : recherche des commerces sur Google Maps et contrôle des doublons…');
+    let f=[];
+    for(let i=0;i<12;i++){   // 12 x 20 s = 4 min
+      await attendre(20000);
+      f=await lireListe();
       if(f.length>0)break;
     }
-    if(f.length===0){msg.textContent='Aucun nouveau prospect trouvé après 5 minutes (zone déjà prospectée, ou recherche encore en cours) : consultez l\'onglet Prospects.';msg.className='msg vis info';}
-    else{msg.textContent=f.length+(f.length>1?' prospects trouvés.':' prospect trouvé.');msg.className='msg vis ok';cartesIds=new Set(f.map(p=>p.id));afficherCartes(f);}
+    if(f.length===0){etape('Aucun nouveau prospect trouvé après 4 minutes (zone déjà prospectée, ou recherche encore en cours) : consultez l\'onglet Prospects.');}
+    else{
+      cartesIds=new Set(f.map(p=>p.id));afficherCartes(f);
+      // ÉTAPE 2 : n8n (W6) cherche l'email de chaque fiche (site web, page Facebook, Google), puis vérifie la boîte.
+      // Une fiche est « traitée » quand n8n a enregistré un email ou la raison de son absence.
+      const traite=p=>!!(p.email_source||p.email_motif);
+      for(let j=0;j<24;j++){   // jusqu'à 24 x 10 s = 4 min de plus, les cartes se mettent à jour à chaque lecture
+        const fait=f.filter(traite).length;
+        if(fait===f.length)break;
+        etape('✅ Étape 1/2 : '+f.length+(f.length>1?' prospects trouvés.':' prospect trouvé.')+' ⏳ Étape 2/2 : recherche des emails (sites web, pages Facebook, Google, vérification des boîtes)… '+fait+'/'+f.length+' fiches traitées.');
+        await attendre(10000);
+        try{f=await lireListe();cartesIds=new Set(f.map(p=>p.id));afficherCartes(f);}catch(e){break;}
+      }
+      const fait=f.filter(traite).length,trouves=f.filter(p=>p.email).length,verifies=f.filter(p=>p.email_verifie).length;
+      if(fait===f.length)etape('✅ Terminé : '+f.length+(f.length>1?' prospects':' prospect')+', '+trouves+' avec un email ('+verifies+' boîte'+(verifies>1?'s':'')+' vérifiée'+(verifies>1?'s':'')+').','ok');
+      else etape('✅ '+f.length+' prospects trouvés. La recherche des emails se poursuit en arrière-plan : consultez l\'onglet Prospects dans quelques instants.','ok');
+    }
   }catch(e){if(e.message!=='401'){msg.textContent='Erreur lors de la recherche. Vérifiez votre connexion.';msg.className='msg vis ko';}}
   finally{btn.disabled=false;document.getElementById('sp-r').style.display='none';document.getElementById('txt-r').textContent='Rechercher';}
 }
