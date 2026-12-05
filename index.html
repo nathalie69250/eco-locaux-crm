@@ -682,9 +682,11 @@ function filtrer(){
   // (sinon elle « disparaît » de la liste dès que son statut ou son commercial change).
   const sigF=[fs,fa,fz,fc,fe].join('|');
   if(sigF!==sigEpingles){sigEpingles=sigF;epingles.clear();}
-  afficherTableau(actifs().filter(p=>epingles.has(p.id)||((!fs||p.statut===fs)&&(!fa||p.activite===fa)&&(!fz||p.zone===fz)&&(!fc||(fc==='__libre'?!p.commercial:p.commercial===fc))&&(!fe||(fe==='email'?!!p.email:!p.email)))));
+  afficherTableau(trierEmail(actifs().filter(p=>epingles.has(p.id)||((!fs||p.statut===fs)&&(!fa||p.activite===fa)&&(!fz||p.zone===fz)&&(!fc||(fc==='__libre'?!p.commercial:p.commercial===fc))&&(!fe||(fe==='email'?!!p.email:!p.email))))));
 }
 let epingles=new Set(),sigEpingles='';
+// Les prospects joignables par email (boîte vérifiée d'abord) s'affichent en premier ; l'ordre d'arrivée est conservé pour le reste.
+function trierEmail(l){const n=p=>p.email?(p.email_verifie?2:1):0;return l.map((p,i)=>[p,i]).sort((a,b)=>(n(b[0])-n(a[0]))||(a[1]-b[1])).map(x=>x[0]);}
 
 // Affichage par lots : 30 prospects à la fois (page plus légère et plus lisible, surtout sur petit écran)
 let tailleListe=30,listeCourante=[],signatureFiltres='';
