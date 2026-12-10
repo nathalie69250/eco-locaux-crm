@@ -38,6 +38,7 @@ nav{background:var(--surface);border-bottom:1px solid var(--bordure);padding:0 2
 .champ{flex:1;min-width:170px}
 .champ label{display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px}
 .champ select,.champ input,.champ textarea{width:100%;padding:9px 11px;border:1px solid var(--bordure);border-radius:8px;font-size:0.88rem;font-family:inherit;color:var(--texte);background:var(--surface);transition:border-color 0.15s;resize:vertical}
+.champ-mdp{position:relative}.champ-mdp input{padding-right:44px}.btn-oeil{position:absolute;right:2px;top:0;bottom:0;width:40px;border:none;background:none;cursor:pointer;color:var(--gris);display:flex;align-items:center;justify-content:center;border-radius:8px}.btn-oeil:hover{color:var(--texte)}.btn-oeil:focus-visible{outline:2px solid var(--vert);outline-offset:-2px}.btn-oeil svg{width:20px;height:20px}
 .champ select:focus,.champ input:focus,.champ textarea:focus{outline:none;border-color:var(--vert);box-shadow:0 0 0 3px rgba(31,111,67,0.1)}
 .btn{padding:9px 18px;background:var(--vert);color:#fff;border:none;border-radius:8px;font-size:0.88rem;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;transition:background 0.15s;white-space:nowrap}
 .btn:hover{background:var(--vert-hover)}
@@ -179,7 +180,7 @@ td select{padding:4px 7px;border:1px solid var(--bordure);border-radius:6px;font
     <h1>Connexion</h1>
     <p>Accès réservé à l'équipe commerciale Eco-Locaux.</p>
     <div class="champ"><label for="c-email">Adresse email</label><input type="email" id="c-email" autocomplete="username" required></div>
-    <div class="champ"><label for="c-mdp">Mot de passe</label><input type="password" id="c-mdp" autocomplete="current-password" required></div>
+    <div class="champ"><label for="c-mdp">Mot de passe</label><div class="champ-mdp"><input type="password" id="c-mdp" autocomplete="current-password" required><button type="button" class="btn-oeil" id="c-oeil" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
     <div class="msg" id="c-msg" role="alert"></div>
     <button class="btn" type="submit" id="c-btn"><span class="sp" id="c-sp"></span><span>Se connecter</span></button>
   </form>
@@ -478,6 +479,16 @@ async function chercherEmails(){
   finally{setTimeout(()=>{b.disabled=false;},60000);}
 }
 
+// Bouton « afficher / masquer le mot de passe » (écran de connexion)
+document.getElementById('c-oeil').addEventListener('click',()=>{
+  const champ=document.getElementById('c-mdp');
+  const visible=champ.type==='password';
+  champ.type=visible?'text':'password';
+  const b=document.getElementById('c-oeil');
+  b.setAttribute('aria-pressed',visible?'true':'false');
+  b.setAttribute('aria-label',visible?'Masquer le mot de passe':'Afficher le mot de passe');
+});
+
 document.getElementById('form-connexion').addEventListener('submit',async e=>{
   e.preventDefault();
   const email=document.getElementById('c-email').value.trim();
@@ -487,7 +498,7 @@ document.getElementById('form-connexion').addEventListener('submit',async e=>{
   document.getElementById('c-btn').disabled=true;document.getElementById('c-sp').style.display='inline-block';
   const {data,error}=await sb.auth.signInWithPassword({email,password:mdp});
   document.getElementById('c-btn').disabled=false;document.getElementById('c-sp').style.display='none';
-  document.getElementById('c-mdp').value='';
+  document.getElementById('c-mdp').value='';document.getElementById('c-mdp').type='password';document.getElementById('c-oeil').setAttribute('aria-pressed','false');document.getElementById('c-oeil').setAttribute('aria-label','Afficher le mot de passe');
   if(error){m.textContent='Email ou mot de passe incorrect.';m.className='msg vis ko';return;}
   demarrer(data.user);
 });
