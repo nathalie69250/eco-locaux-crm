@@ -192,6 +192,7 @@ td select{padding:4px 7px;border:1px solid var(--bordure);border-radius:6px;font
       <button class="nav-onglet actif" role="tab" aria-selected="true" onclick="vue('recherche',this)">🔍 Recherche</button>
       <button class="nav-onglet" role="tab" aria-selected="false" onclick="vue('prospects',this)">📋 Prospects</button>
       <button class="nav-onglet" role="tab" aria-selected="false" onclick="vue('pipeline',this)">🗂️ Suivi commercial</button>
+      <button class="nav-onglet" role="tab" aria-selected="false" onclick="vue('rdv',this)">📅 Mes RV</button>
     </div>
     <div class="nav-com" id="nav-com">—</div>
     <button class="nav-sortir" onclick="deconnexion()">Se déconnecter</button>
@@ -278,6 +279,20 @@ td select{padding:4px 7px;border:1px solid var(--bordure);border-radius:6px;font
       <select id="k-z" onchange="afficherKanban()" aria-label="Filtrer par zone"><option value="">Toutes les zones</option></select>
     </div>
     <div class="kanban" id="kanban"></div>
+  </main>
+
+  <!-- ---------- Vue Mes RV (agenda) ---------- -->
+  <main id="vue-rdv" class="vue">
+    <h1 class="sr">Mes rendez-vous</h1>
+    <div class="prospects-haut">
+      <p class="aide">Rendez-vous planifiés, du plus proche au plus lointain. Consultation uniquement : pour modifier une fiche, utilisez l'onglet Suivi commercial.</p>
+      <button class="btn sec" onclick="charger()">↻ Rafraîchir</button>
+    </div>
+    <div class="filtres" id="filtres-rdv" style="display:none">
+      <label class="sr" for="r-c">Afficher les RV de</label>
+      <select id="r-c" onchange="afficherRdv()"><option value="">Toute l'équipe</option></select>
+    </div>
+    <div id="zone-rdv"></div>
   </main>
 </div>
 
@@ -446,6 +461,9 @@ async function demarrer(user){
   remplirListes();
   // Seul le directeur lance la recherche d'emails sur toute la base (coût Apify)
   document.getElementById('btn-emails').style.display=moi.role==='directeur'?'inline-flex':'none';
+  // Seul le directeur peut choisir de voir les RV de toute l'équipe ou d'un commercial précis ;
+  // un commercial ne voit de toute façon que ses propres RV (filtré dans afficherRdv), le sélecteur ne lui sert à rien.
+  document.getElementById('filtres-rdv').style.display=moi.role==='directeur'?'flex':'none';
   charger().then(()=>{try{const ids=JSON.parse(sessionStorage.getItem('cartes')||'[]');if(ids.length){cartesIds=new Set(ids);afficherCartes(tous.filter(p=>cartesIds.has(p.id)&&!estSupprime(p)));}}catch(e){}});
 }
 
@@ -506,6 +524,7 @@ function remplirListes(){
   const equipe=EQUIPE.map(c=>'<option>'+c+'</option>').join('');
   document.getElementById('f-c').innerHTML='<option value="">Tous les commerciaux</option><option value="__libre">Non attribués</option>'+equipe;
   document.getElementById('k-c').innerHTML='<option value="">Toute l\'équipe</option><option value="__moi">Mes fiches</option><option value="__libre">Non attribuées</option>'+equipe;
+  document.getElementById('r-c').innerHTML='<option value="">Toute l\'équipe</option>'+equipe;
 }
 
 /* =====================================================================
@@ -663,7 +682,7 @@ async function charger(){
     buildFiltres();rafraichirVues();
   }catch(e){if(e.message!=='401')document.getElementById('tbody').innerHTML='<tr><td colspan="9" style="text-align:center;color:#B91C1C;padding:26px">Impossible de charger les prospects.</td></tr>';}
 }
-function rafraichirVues(){filtrer();majCompteurs();afficherKanban();}
+function rafraichirVues(){filtrer();majCompteurs();afficherKanban();afficherRdv();}
 
 function buildFiltres(){
   const remplir=(id,vals,libelle)=>{const s=document.getElementById(id);const v=s.value;s.innerHTML='<option value="">'+libelle+'</option>'+vals.map(x=>'<option>'+esc(x)+'</option>').join('');s.value=v;};
@@ -901,6 +920,37 @@ function fiche(p,i){
       <button class="fleche" aria-label="Avancer ${esc(p.nom)} vers ${STATUTS[i+1]||''}" ${i===STATUTS.length-1?'disabled':''} onclick="majStatut('${p.id}','${STATUTS[i+1]||''}')">▶</button>
     </div>`:'<div class="fiche-info">🔒 lecture seule</div>'}
   </article>`;
+}
+
+/* =====================================================================
+   5. MES RV : agenda des rendez-vous planifiés, groupés par jour.
+      Onglet volontairement en lecture seule (aucune action possible) : un
+      commercial ne voit que ses propres RV (filtré ici, avant l'affichage,
+      pas juste verrouillé) ; le directeur voit tout et choisit « Toute
+      l'équipe » ou un commercial précis via le sélecteur r-c. Pour modifier
+      une fiche, retour au Suivi commercial ou aux Prospects.
+   ===================================================================== */
+function afficherRdv(){
+  const z=document.getElementById('zone-rdv');if(!z||!moi)return;
+  const filtre=moi.role==='directeur'?document.getElementById('r-c').value:'';
+  let liste=actifs().filter(p=>p.statut==='RDV Planifié'&&p.date_rdv);
+  if(moi.role!=='directeur')liste=liste.filter(p=>p.commercial===moi.nom);
+  else if(filtre)liste=liste.filter(p=>p.commercial===filtre);
+  liste.sort((a,b)=>new Date(a.date_rdv)-new Date(b.date_rdv));
+  if(liste.length===0){z.innerHTML='<p style="color:var(--gris);padding:12px 0">Aucun rendez-vous planifié.</p>';return;}
+  const jourDe=v=>new Date(v).toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  let html='',jourPrecedent='';
+  liste.forEach(p=>{
+    const j=jourDe(p.date_rdv);
+    if(j!==jourPrecedent){html+='<h2 style="font-size:0.85rem;font-weight:700;margin:18px 0 8px;text-transform:capitalize">'+esc(j)+'</h2>';jourPrecedent=j;}
+    const heure=new Date(p.date_rdv).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+    html+=`<article class="fiche" style="margin-bottom:8px;cursor:default">
+      <div class="fiche-nom">🕐 ${heure} · ${esc(p.nom)}</div>
+      <div class="fiche-info">${esc(p.activite)||''}${p.adresse?' · '+esc(p.adresse):''}</div>
+      ${moi.role==='directeur'?'<div class="fiche-info">👤 '+esc(p.commercial||'libre')+'</div>':''}
+    </article>`;
+  });
+  z.innerHTML=html;
 }
 
 /* Défilement automatique : pendant qu'on glisse une fiche, approcher le bord
